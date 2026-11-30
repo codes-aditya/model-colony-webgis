@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data/dem_clipped.tif
+*.osm
+*.xml
+
+cache/
+*:Zone.Identifier

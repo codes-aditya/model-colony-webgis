@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model Colony – Shivajinagar Healthcare Accessibility WebGIS</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; height: 100vh; }
+    #sidebar {
+      width: 340px; padding: 16px; background: #ffffff; border-right: 1px solid #e5e7eb;
+      overflow-y: auto; z-index: 2; box-shadow: 2px 0 8px rgba(0,0,0,0.06);
+    }
+    #map { flex: 1; height: 100%; }
+    h1 { font-size: 1.05rem; margin: 0 0 4px; color: #111827; }
+    .sub { font-size: 0.8rem; color: #4b5563; margin-bottom: 12px; }
+    .card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+    .card h2 { font-size: 0.85rem; margin: 0 0 8px; color: #1f2937; }
+    label { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; margin: 6px 0; cursor: pointer; }
+    select, button { width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid #d1d5db; font-size: 0.84rem; margin-top: 4px; }
+    button { background: #1d4ed8; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1e40af; }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; margin: 4px 0; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.2); }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; }
+    .live { background: #dcfce7; color: #166534; }
+    .static { background: #fef3c7; color: #92400e; }
+    pre { font-size: 0.75rem; background: #111827; color: #f3f4f6; padding: 8px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="sidebar">
+    <h1>Model Colony – Shivajinagar</h1>
+    <div class="sub">15-Min Healthcare Accessibility WebGIS • <span id="mode-badge" class="badge static">Checking backend...</span></div>
+
+    <div class="card">
+      <h2>Layers</h2>
+      <label><input type="checkbox" id="toggle-hex" checked /> H3 Hex Accessibility (Res 9)</label>
+      <label><input type="checkbox" id="toggle-services" checked /> Healthcare Facilities (OSM)</label>
+      <label><input type="checkbox" id="toggle-boundary" checked /> Ward Study Boundary</label>
+      <label><input type="checkbox" id="toggle-wms" /> GeoServer WMS Overlay (Port 8081)</label>
+    </div>
+
+    <div class="card">
+      <h2>Accessibility Scenario</h2>
+      <label style="display:block;">Walking Speed Threshold:
+        <select id="speed-select">
+          <option value="1200">General Adult (4.8 km/h → 1,200 m)</option>
+          <option value="900">Elderly / Reduced Mobility (3.6 km/h → 900 m)</option>
+        </select>
+      </label>
+      <label style="display:block; margin-top:8px;">Filter Facility Type:
+        <select id="type-select">
+          <option value="all">All Healthcare (30)</option>
+          <option value="pharmacy">Pharmacy</option>
+          <option value="clinic">Clinic</option>
+          <option value="hospital">Hospital</option>
+          <option value="doctors">Doctors</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="card">
+      <h2>Walking Distance Legend</h2>
+      <div class="legend-item"><span class="swatch" style="background:#16a34a;"></span> ≤ 600 m (≤ 7.5 min)</div>
+      <div class="legend-item"><span class="swatch" style="background:#84cc16;"></span> 601 – 900 m (Elderly 15-min limit)</div>
+      <div class="legend-item"><span class="swatch" style="background:#f59e0b;"></span> 901 – 1,200 m (Excluded at 3.6 km/h)</div>
+      <div class="legend-item"><span class="swatch" style="background:#dc2626;"></span> &gt; 1,200 m (Outside 15-min walk)</div>
+      <div class="legend-item"><span class="swatch" style="background:#1d4ed8; border-radius:50%;"></span> Named Facility</div>
+      <div class="legend-item"><span class="swatch" style="background:#6b7280; border-radius:50%;"></span> Unnamed Facility</div>
+    </div>
+
+    <div class="card">
+      <h2>Q9: MVT Tiles vs GeoJSON Benchmark</h2>
+      <button id="run-bench">Run Payload &amp; Timing Test</button>
+      <pre id="bench-out">Click button to compare pg_tileserv MVT vs pg_featureserv GeoJSON.</pre>
+    </div>
+  </div>
+  <div id="map"></div>
+
+  <script>
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: {
+        version: 8,
+        sources: {
+          carto: {
+            type: 'raster',
+            tiles: ['https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png'],
+            tileSize: 256,
+            attribution: '&copy; OpenStreetMap &copy; CARTO'
+          }
+        },
+        layers: [{ id: 'carto-base', type: 'raster', source: 'carto' }]
+      },
+      center: [73.836, 18.527],
+      zoom: 14.3
+    });
+    map.addControl(new maplibregl.NavigationControl(), 'top-right');
+
+    async function checkLiveBackend() {
+      try {
+        const res = await fetch('http://localhost:7800/index.json', { signal: AbortSignal.timeout(1200) });
+        return res.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    function hexColorExpression(maxDist) {
+      return [
+        'case',
+        ['<=', ['get', 'net_dist_m'], 600], '#16a34a',
+        ['<=', ['get', 'net_dist_m'], 900], '#84cc16',
+        ['<=', ['get', 'net_dist_m'], maxDist], '#f59e0b',
+        '#dc2626'
+      ];
+    }
+
+    map.on('load', async () => {
+      const isLive = await checkLiveBackend();
+      const badge = document.getElementById('mode-badge');
+      badge.textContent = isLive ? 'LIVE PostGIS / MVT' : 'STATIC Fallback';
+      badge.className = 'badge ' + (isLive ? 'live' : 'static');
+
+      // 1. Boundary
+      map.addSource('boundary-src', { type: 'geojson', data: './data/boundary.geojson' });
+      map.addLayer({
+        id: 'boundary-line', type: 'line', source: 'boundary-src',
+        paint: { 'line-color': '#111827', 'line-width': 2.5, 'line-dasharray': [3, 2] }
+      });
+
+      // 2. H3 Hexes (Live pg_tileserv MVT or Static GeoJSON)
+      if (isLive) {
+        map.addSource('hex-src', {
+          type: 'vector',
+          tiles: ['http://localhost:7800/public.hex_res9/{z}/{x}/{y}.pbf'],
+          minzoom: 10, maxzoom: 20
+        });
+        map.addLayer({
+          id: 'hex-fill', type: 'fill', source: 'hex-src', 'source-layer': 'public.hex_res9',
+          paint: { 'fill-color': hexColorExpression(1200), 'fill-opacity': 0.52, 'fill-outline-color': '#ffffff' }
+        }, 'boundary-line');
+      } else {
+        map.addSource('hex-src', { type: 'geojson', data: './data/hex_res9.geojson' });
+        map.addLayer({
+          id: 'hex-fill', type: 'fill', source: 'hex-src',
+          paint: { 'fill-color': hexColorExpression(1200), 'fill-opacity': 0.52, 'fill-outline-color': '#ffffff' }
+        }, 'boundary-line');
+      }
+
+      // 3. Optional GeoServer WMS Overlay
+      map.addSource('geoserver-wms', {
+        type: 'raster',
+        tiles: [
+          'http://localhost:8081/geoserver/webgis/wms?service=WMS&version=1.1.1&request=GetMap&layers=webgis:services_4326&styles=&bbox={bbox-epsg-3857}&width=256&height=256&srs=EPSG:3857&format=image/png&transparent=true'
+        ],
+        tileSize: 256
+      });
+      map.addLayer({ id: 'wms-layer', type: 'raster', source: 'geoserver-wms', layout: { visibility: 'none' } });
+
+      // 4. Healthcare Services
+      if (isLive) {
+        map.addSource('services-src', {
+          type: 'vector',
+          tiles: ['http://localhost:7800/public.services_4326/{z}/{x}/{y}.pbf'],
+          minzoom: 10, maxzoom: 20
+        });
+        map.addLayer({
+          id: 'services-circle', type: 'circle', source: 'services-src', 'source-layer': 'public.services_4326',
+          paint: {
+            'circle-radius': 6.5,
+            'circle-color': ['case', ['!=', ['coalesce', ['get', 'name'], ''], ''], '#1d4ed8', '#6b7280'],
+            'circle-stroke-width': 1.5, 'circle-stroke-color': '#ffffff'
+          }
+        });
+      } else {
+        map.addSource('services-src', { type: 'geojson', data: './data/services.geojson' });
+        map.addLayer({
+          id: 'services-circle', type: 'circle', source: 'services-src',
+          paint: {
+            'circle-radius': 6.5,
+            'circle-color': ['case', ['!=', ['coalesce', ['get', 'name'], ''], ''], '#1d4ed8', '#6b7280'],
+            'circle-stroke-width': 1.5, 'circle-stroke-color': '#ffffff'
+          }
+        });
+      }
+
+      // Popups
+      map.on('click', 'hex-fill', (e) => {
+        const p = e.features[0].properties;
+        new maplibregl.Popup()
+          .setLngLat(e.lngLat)
+          .setHTML(`<strong>H3 Cell:</strong> ${p.h3_index}<br/><strong>Network Walk:</strong> ${p.net_dist_m} m (${(p.net_dist_m/80).toFixed(1)} min)<br/><strong>Est. Pop:</strong> ${p.est_pop}`)
+          .addTo(map);
+      });
+
+      map.on('click', 'services-circle', (e) => {
+        const p = e.features[0].properties;
+        new maplibregl.Popup()
+          .setLngLat(e.lngLat)
+          .setHTML(`<strong>${p.name || '(Unnamed Facility)'}</strong><br/>Type: ${p.service_type}`)
+          .addTo(map);
+      });
+
+      // Controls
+      document.getElementById('toggle-hex').onchange = (e) => map.setLayoutProperty('hex-fill', 'visibility', e.target.checked ? 'visible' : 'none');
+      document.getElementById('toggle-services').onchange = (e) => map.setLayoutProperty('services-circle', 'visibility', e.target.checked ? 'visible' : 'none');
+      document.getElementById('toggle-boundary').onchange = (e) => map.setLayoutProperty('boundary-line', 'visibility', e.target.checked ? 'visible' : 'none');
+      document.getElementById('toggle-wms').onchange = (e) => map.setLayoutProperty('wms-layer', 'visibility', e.target.checked ? 'visible' : 'none');
+
+      document.getElementById('speed-select').onchange = (e) => {
+        const thresh = Number(e.target.value);
+        map.setPaintProperty('hex-fill', 'fill-color', hexColorExpression(thresh));
+      };
+
+      document.getElementById('type-select').onchange = (e) => {
+        const val = e.target.value;
+        map.setFilter('services-circle', val === 'all' ? null : ['==', ['get', 'service_type'], val]);
+      };
+
+      // Q9 Benchmark Button
+      document.getElementById('run-bench').onclick = async () => {
+        const out = document.getElementById('bench-out');
+        out.textContent = 'Running benchmark...';
+        try {
+          const t0 = performance.now();
+          const rMvt = await fetch('http://localhost:7800/public.hex_res9/14/11552/7338.pbf');
+          const bMvt = await rMvt.arrayBuffer();
+          const tMvt = (performance.now() - t0).toFixed(2);
+
+          const t1 = performance.now();
+          const rJson = await fetch('http://localhost:9000/collections/public.hex_res9/items.json?limit=500');
+          const bJson = await rJson.arrayBuffer();
+          const tJson = (performance.now() - t1).toFixed(2);
+
+          out.textContent =
+            `MVT (.pbf):     ${bMvt.byteLength} bytes in ${tMvt} ms\n` +
+            `GeoJSON (REST): ${bJson.byteLength} bytes in ${tJson} ms\n` +
+            `Size ratio:     ${(bJson.byteLength / Math.max(bMvt.byteLength, 1)).toFixed(1)}x smaller as MVT`;
+        } catch (err) {
+          out.textContent = 'Start local server on http://localhost:8000 with Docker containers up.';
+        }
+      };
+    });
+  </script>
+</body>
+</html>

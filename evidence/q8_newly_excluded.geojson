@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "q8_newly_excluded",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "h3_index": "89608850e33ffff", "clat": 18.521820793138215, "clon": 73.837157325251695, "net_dist_m": 1108.77, "euclid_dist_m": 506.02, "est_pop": 301.2, "accessible_flag": true, "accessible_elderly": false }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 73.838910993152908, 18.521562224278618 ], [ 73.838333464711397, 18.523245353614676 ], [ 73.836579799777866, 18.523503894166453 ], [ 73.835403695665477, 18.522079339399692 ], [ 73.835981215970349, 18.520396238210527 ], [ 73.837734848524946, 18.520137663641197 ], [ 73.838910993152908, 18.521562224278618 ] ] ] } }
+]
+}

@@ -1,0 +1,12 @@
+osmnx
+geopandas
+shapely
+h3
+networkx
+pandas
+sqlalchemy
+psycopg2-binary
+geoalchemy2
+pyyamlpython-dotenv
+psycopg[binary]
+scikit-learn

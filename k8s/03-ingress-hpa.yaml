@@ -1,0 +1,53 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: webgis-ingress
+  namespace: webgis
+  annotations:
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+spec:
+  rules:
+    - host: webgis.local
+      http:
+        paths:
+          - path: /tiles
+            pathType: Prefix
+            backend:
+              service:
+                name: pg-tileserv
+                port:
+                  number: 7800
+          - path: /features
+            pathType: Prefix
+            backend:
+              service:
+                name: pg-featureserv
+                port:
+                  number: 9000
+          - path: /geoserver
+            pathType: Prefix
+            backend:
+              service:
+                name: geoserver
+                port:
+                  number: 8080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: pg-tileserv-hpa
+  namespace: webgis
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: pg-tileserv
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

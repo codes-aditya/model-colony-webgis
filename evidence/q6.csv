@@ -1,0 +1,31 @@
+point_id,lat,lon,euclid_svc_id,euclid_svc_name,euclid_dist_m,net_svc_id,net_svc_name,net_dist_m,different_service,detour_ratio
+1,18.52649,73.841792,20,Aadhya Orthopaedic and Physiotherapy Care,100.24,20,Aadhya Orthopaedic and Physiotherapy Care,132.76,False,1.324
+2,18.529327,73.843583,16,ASG Eye Hospital,44.08,16,ASG Eye Hospital,0.0,False,0.0
+3,18.532269,73.827218,25,Atharva Health Care,204.99,25,Atharva Health Care,475.24,False,2.318
+4,18.530284,73.841492,13,Bapat Hospital,60.91,13,Bapat Hospital,0.0,False,0.0
+5,18.52653,73.827982,29,Ratna Memorial Hospital,206.71,3,Seth Ramdas Shah Memorial Hospital and Research Centre,318.15,True,1.539
+6,18.531771,73.833136,27,Pharmacy,66.34,27,Pharmacy,22.42,False,0.338
+7,18.53067,73.838982,10,Kanitkar Urology Clinic,267.64,10,Kanitkar Urology Clinic,310.45,False,1.16
+8,18.524132,73.83474,12,Apollo Clinic,601.13,7,Neo Clinic,1572.18,True,2.615
+9,18.52236,73.837129,9,Z Y - Vision,472.71,9,Z Y - Vision,920.72,False,1.948
+10,18.528605,73.842925,26,Dr. Damle Clinic,26.74,26,Dr. Damle Clinic,29.57,False,1.106
+11,18.525565,73.841459,22,DEENDAYAL MEMORIAL HOSPITAL,71.45,22,DEENDAYAL MEMORIAL HOSPITAL,63.63,False,0.89
+12,18.531482,73.845965,16,ASG Eye Hospital,374.36,16,ASG Eye Hospital,382.9,False,1.023
+13,18.523819,73.841904,7,Neo Clinic,56.5,24,Orthopaedic Speciality Care,38.35,True,0.679
+14,18.522129,73.835252,9,Z Y - Vision,657.6,7,Neo Clinic,1512.71,True,2.3
+15,18.529078,73.828525,3,Seth Ramdas Shah Memorial Hospital and Research Centre,33.81,3,Seth Ramdas Shah Memorial Hospital and Research Centre,41.89,False,1.239
+16,18.532266,73.841129,13,Bapat Hospital,232.36,13,Bapat Hospital,450.78,False,1.94
+17,18.525682,73.832215,29,Ratna Memorial Hospital,360.09,6,Om Hospital,564.64,True,1.568
+18,18.523722,73.835302,9,Z Y - Vision,596.29,7,Neo Clinic,1572.18,True,2.637
+19,18.526807,73.828019,29,Ratna Memorial Hospital,186.03,3,Seth Ramdas Shah Memorial Hospital and Research Centre,274.97,True,1.478
+20,18.528943,73.830078,6,Om Hospital,75.17,6,Om Hospital,68.11,False,0.906
+21,18.530751,73.834561,15,Swanand Maternity Hospital,127.19,15,Swanand Maternity Hospital,220.8,False,1.736
+22,18.525097,73.840226,9,Z Y - Vision,76.93,22,DEENDAYAL MEMORIAL HOSPITAL,144.29,True,1.876
+23,18.530498,73.843012,13,Bapat Hospital,101.2,16,ASG Eye Hospital,121.19,True,1.197
+24,18.524792,73.83354,29,Ratna Memorial Hospital,530.96,29,Ratna Memorial Hospital,944.69,False,1.779
+25,18.523207,73.839858,7,Neo Clinic,188.83,9,Z Y - Vision,370.93,True,1.964
+26,18.528962,73.842052,4,Punarvasu Chikitsalaya,60.46,4,Punarvasu Chikitsalaya,0.0,False,0.0
+27,18.530219,73.840296,13,Bapat Hospital,187.25,13,Bapat Hospital,330.16,False,1.763
+28,18.527868,73.835046,12,Apollo Clinic,200.41,15,Swanand Maternity Hospital,498.87,True,2.489
+29,18.522859,73.828257,29,Ratna Memorial Hospital,550.17,29,Ratna Memorial Hospital,628.63,False,1.143
+30,18.526828,73.839533,10,Kanitkar Urology Clinic,204.13,20,Aadhya Orthopaedic and Physiotherapy Care,316.73,True,1.552

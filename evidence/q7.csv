@@ -1,0 +1,5 @@
+unit,beyond_threshold_pct,covered_pct
+Ward (building-level network),2.31,97.69
+Ward (straight-line buffer),0.0,100.0
+H3 Resolution 8 (network),10.93,89.07
+H3 Resolution 9 (network),0.62,99.38

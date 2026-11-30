@@ -1,0 +1,28 @@
+=== 1. SHARE OF SERVICES WITH NO NAME ===
+ total_services | unnamed_count | unnamed_pct 
+----------------+---------------+-------------
+             30 |             1 |        3.33
+(1 row)
+
+=== 2. PAIRS WITHIN 25 METRES OF EACH OTHER ===
+ id_1 |           name_1            | id_2 |             name_2              | dist_m 
+------+-----------------------------+------+---------------------------------+--------
+   19 | Sinkar Cardiac Care         |   21 | Dr. Advait Kothurkar            |   2.61
+   19 | Sinkar Cardiac Care         |   30 | Specklin Superspeciality Centre |   2.84
+   19 | Sinkar Cardiac Care         |   24 | Orthopaedic Speciality Care     |  17.08
+   21 | Dr. Advait Kothurkar        |   30 | Specklin Superspeciality Centre |   0.39
+   21 | Dr. Advait Kothurkar        |   24 | Orthopaedic Speciality Care     |  14.82
+   22 | DEENDAYAL MEMORIAL HOSPITAL |   28 | Deendayal Memorial Hospital     |   9.30
+   24 | Orthopaedic Speciality Care |   30 | Specklin Superspeciality Centre |  14.47
+(7 rows)
+
+=== 3. FIVE RANDOM SERVICES FOR FIELD/STREET VIEW VERIFICATION ===
+ id |              name              | service_type |       lat_lon       
+----+--------------------------------+--------------+---------------------
+  7 | Neo Clinic                     | clinic       | 18.524038,73.841421
+ 28 | Deendayal Memorial Hospital    | hospital     | 18.524998,73.841086
+ 21 | Dr. Advait Kothurkar           | clinic       | 18.524655,73.842476
+  5 | Dr.Prakash Katariya Laser Cure | hospital     | 18.522359,73.844131
+  2 | Healthspring                   | pharmacy     | 18.530819,73.829831
+(5 rows)
+

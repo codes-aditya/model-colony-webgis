@@ -1,0 +1,66 @@
+DROP INDEX
+DROP INDEX
+DROP INDEX
+DROP INDEX
+ANALYZE
+ANALYZE
+=== RUN 1: ST_DWithin WITHOUT GiST INDEX ===
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=0.14..643464.58 rows=30 width=38) (actual time=154.355..172.623 rows=30 loops=1)
+   Group Key: s.id
+   ->  Nested Loop Left Join  (cost=0.14..643463.76 rows=103 width=198) (actual time=151.694..172.043 rows=13070 loops=1)
+         Join Filter: st_dwithin(s.geom, b.geom, '500'::double precision)
+         Rows Removed by Join Filter: 38350
+         ->  Index Scan using services_utm_pkey on services_utm s  (cost=0.14..12.59 rows=30 width=62) (actual time=0.172..0.194 rows=30 loops=1)
+         ->  Materialize  (cost=0.00..62.71 rows=1714 width=312) (actual time=5.044..5.174 rows=1714 loops=30)
+               ->  Seq Scan on buildings_utm b  (cost=0.00..54.14 rows=1714 width=312) (actual time=151.285..151.644 rows=1714 loops=1)
+ Planning Time: 1.067 ms
+ JIT:
+   Functions: 11
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 0.791 ms, Inlining 61.638 ms, Optimization 51.448 ms, Emission 38.054 ms, Total 151.932 ms
+ Execution Time: 197.047 ms
+(14 rows)
+
+CREATE INDEX
+CREATE INDEX
+ANALYZE
+ANALYZE
+=== RUN 2: ST_DWithin WITH GiST INDEX ===
+                                                                           QUERY PLAN                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=516.67..517.74 rows=30 width=38) (actual time=25.446..28.618 rows=30 loops=1)
+   Group Key: s.id
+   ->  Sort  (cost=516.67..516.93 rows=103 width=198) (actual time=25.391..26.788 rows=13070 loops=1)
+         Sort Key: s.id
+         Sort Method: quicksort  Memory: 3328kB
+         ->  Nested Loop Left Join  (cost=0.27..513.22 rows=103 width=198) (actual time=2.327..17.485 rows=13070 loops=1)
+               ->  Seq Scan on services_utm s  (cost=0.00..1.30 rows=30 width=62) (actual time=0.021..0.048 rows=30 loops=1)
+               ->  Index Scan using idx_buildings_utm_geom on buildings_utm b  (cost=0.27..17.05 rows=1 width=312) (actual time=0.044..0.484 rows=436 loops=30)
+                     Index Cond: (geom && st_expand(s.geom, '500'::double precision))
+                     Filter: st_dwithin(s.geom, geom, '500'::double precision)
+                     Rows Removed by Filter: 75
+ Planning Time: 8.141 ms
+ Execution Time: 29.648 ms
+(13 rows)
+
+=== RUN 3: ST_Distance(a, b) < 500 WITH GiST INDEX PRESENT ===
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=0.14..643678.31 rows=30 width=38) (actual time=124.754..145.651 rows=30 loops=1)
+   Group Key: s.id
+   ->  Nested Loop Left Join  (cost=0.14..643592.31 rows=17140 width=198) (actual time=123.343..145.099 rows=13070 loops=1)
+         Join Filter: (st_distance(s.geom, b.geom) < '500'::double precision)
+         Rows Removed by Join Filter: 38350
+         ->  Index Scan using services_utm_pkey on services_utm s  (cost=0.14..12.59 rows=30 width=62) (actual time=0.066..0.089 rows=30 loops=1)
+         ->  Materialize  (cost=0.00..62.71 rows=1714 width=312) (actual time=4.103..4.192 rows=1714 loops=30)
+               ->  Seq Scan on buildings_utm b  (cost=0.00..54.14 rows=1714 width=312) (actual time=123.089..123.390 rows=1714 loops=1)
+ Planning Time: 0.533 ms
+ JIT:
+   Functions: 11
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 1.154 ms, Inlining 11.156 ms, Optimization 76.954 ms, Emission 34.952 ms, Total 124.216 ms
+ Execution Time: 147.170 ms
+(14 rows)
+

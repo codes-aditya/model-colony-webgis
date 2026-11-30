@@ -1,0 +1,148 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pg-tileserv
+  namespace: webgis
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pg-tileserv
+  template:
+    metadata:
+      labels:
+        app: pg-tileserv
+    spec:
+      containers:
+        - name: pg-tileserv
+          image: pramsey/pg_tileserv:latest
+          ports:
+            - containerPort: 7800
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: webgis-db-secret
+                  key: DATABASE_URL
+            - name: TS_CORSORIGINS
+              value: "*"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /index.json
+              port: 7800
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pg-tileserv
+  namespace: webgis
+spec:
+  selector:
+    app: pg-tileserv
+  ports:
+    - port: 7800
+      targetPort: 7800
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pg-featureserv
+  namespace: webgis
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pg-featureserv
+  template:
+    metadata:
+      labels:
+        app: pg-featureserv
+    spec:
+      containers:
+        - name: pg-featureserv
+          image: pramsey/pg_featureserv:latest
+          ports:
+            - containerPort: 9000
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: webgis-db-secret
+                  key: DATABASE_URL
+            - name: FS_CORSORIGINS
+              value: "*"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pg-featureserv
+  namespace: webgis
+spec:
+  selector:
+    app: pg-featureserv
+  ports:
+    - port: 9000
+      targetPort: 9000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: geoserver
+  namespace: webgis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: geoserver
+  template:
+    metadata:
+      labels:
+        app: geoserver
+    spec:
+      containers:
+        - name: geoserver
+          image: kartoza/geoserver:2.25.1
+          ports:
+            - containerPort: 8080
+          env:
+            - name: CORS_ENABLED
+              value: "true"
+            - name: INITIAL_MEMORY
+              value: "1G"
+            - name: MAXIMUM_MEMORY
+              value: "2G"
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1536Mi"
+            limits:
+              cpu: "2000m"
+              memory: "2560Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: geoserver
+  namespace: webgis
+spec:
+  selector:
+    app: geoserver
+  ports:
+    - port: 8080
+      targetPort: 8080
