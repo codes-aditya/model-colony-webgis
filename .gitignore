@@ -8,3 +8,6 @@ data/dem_clipped.tif
 
 cache/
 *:Zone.Identifier
+
+cache/
+*:Zone.Identifier
