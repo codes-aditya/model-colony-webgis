@@ -87,9 +87,9 @@
         sources: {
           carto: {
             type: 'raster',
-            tiles: ['https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'],
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
             tileSize: 256,
-            attribution: '&copy; OpenStreetMap &copy; CARTO'
+            attribution: '&copy; OpenStreetMap contributors'
           }
         },
         layers: [{ id: 'carto-base', type: 'raster', source: 'carto' }]
@@ -100,6 +100,7 @@
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
     async function checkLiveBackend() {
+      if (!['localhost', '127.0.0.1'].includes(location.hostname)) return false;
       try {
         const res = await fetch('http://localhost:7800/index.json', { signal: AbortSignal.timeout(1200) });
         return res.ok;
